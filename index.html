@@ -3529,14 +3529,41 @@ function esc(v) {
     "'": '&#39;'
   }[c]));
 }
+function parseDateSort(val) {
+  const m = String(val || '').trim().match(/^(\d{1,2})-(\d{1,2})-(\d{2,4})$/);
+  if (!m) return Infinity; // Pushes "Rolling", "TBD", or blanks to the bottom
+  const year = m[3].length === 2 ? '20' + m[3] : m[3];
+  return new Date(`${year}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}T00:00:00`).getTime();
+}
+function filtered() {
+  const term = q.value.trim().toLowerCase();
+  return DATA.filter(r => {
+    const hasAi = Boolean(aiDisclosureLinks[r.PUBLICATION]) || (r['AI DISCLOSURE'] && r['AI DISCLOSURE'] !== 'NO');
+    const matchesAi = !ai.value || (ai.value === 'YES' ? hasAi : !hasAi);
+    return (!term || Object.values(r).join(' ').toLowerCase().includes(term)) &&
+           (!status.value || r.STATUS === status.value) &&
+           (!edit.value || r['EDIT TYPE'] === edit.value) &&
+           (!focus.value || focusParts(r.FOCUS).includes(focus.value)) &&
+           matchesAi;
+  }).sort((a, b) => {
+    let av = a[sortKey], bv = b[sortKey];
 
-function filtered(){
-  const term=q.value.trim().toLowerCase();
-  return DATA.filter(r=>{
-    const hasAi=Boolean(aiDisclosureLinks[r.PUBLICATION])||(r['AI DISCLOSURE']&&r['AI DISCLOSURE']!=='NO');
-    const matchesAi=!ai.value||(ai.value==='YES'?hasAi:!hasAi);
-    return (!term||Object.values(r).join(' ').toLowerCase().includes(term))&&(!status.value||r.STATUS===status.value)&&(!edit.value||r['EDIT TYPE']===edit.value)&&(!focus.value||focusParts(r.FOCUS).includes(focus.value))&&matchesAi;
-  }).sort((a,b)=>{let av=a[sortKey],bv=b[sortKey]; if(typeof av==='number'||typeof bv==='number'){av=Number(av)||999999;bv=Number(bv)||999999;return(av-bv)*sortDir}return String(av||'').localeCompare(String(bv||''),undefined,{numeric:true})*sortDir});
+    // Chronological sort for Open Date and Close Date
+    if (sortKey === 'OPEN DATE' || sortKey === 'CLOSE DATE') {
+      const da = parseDateSort(av), db = parseDateSort(bv);
+      if (da === Infinity && db === Infinity) return String(av || '').localeCompare(String(bv || '')) * sortDir;
+      if (da === Infinity) return 1;  // Keep non-dates at the bottom
+      if (db === Infinity) return -1;
+      return (da - db) * sortDir;
+    }
+
+    if (typeof av === 'number' || typeof bv === 'number') {
+      av = Number(av) || 999999;
+      bv = Number(bv) || 999999;
+      return (av - bv) * sortDir;
+    }
+    return String(av || '').localeCompare(String(bv || ''), undefined, { numeric: true }) * sortDir;
+  });
 }
 
 function render() {
