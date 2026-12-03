@@ -3458,6 +3458,7 @@ const statusColors={OPEN:'#28a745',CLOSED:'#d13438',ROLLING:'#0078d4'}; const ai
   "University of Pennsylvania Journal of Constitutional Law":"https://upenn-journal-of-constitutional-law.scholasticahq.com/for-authors#:~:text=Disclosure%20of%20AI%20Use"
 };let sortKey='W&L', sortDir=1, lastFocus=null;
 const focusParts=v=>String(v||'').split(',').map(x=>x.trim()).filter(Boolean);
+const statusOrder=['OPEN', 'ROLLING', 'CLOSED'];
 function addOptions(el,values){values.filter(Boolean).sort((a,b)=>a.localeCompare(b)).forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;el.append(o)})}
 addOptions(status,[...new Set(DATA.map(x=>x.STATUS))]); addOptions(edit,[...new Set(DATA.map(x=>x['EDIT TYPE']))]); addOptions(focus,[...new Set(DATA.flatMap(x=>focusParts(x.FOCUS)))]);
 function text(v){
